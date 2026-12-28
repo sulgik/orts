@@ -13,8 +13,6 @@ from typing import Dict, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .utils import logit
-
 
 def batch_contrasts(obs: Dict[str, Sequence[float]], reference: str
                     ) -> Tuple[Tuple[float, float], Dict[str, Tuple[float, float]]]:
@@ -31,7 +29,8 @@ def batch_contrasts(obs: Dict[str, Sequence[float]], reference: str
         n, c = float(n), float(c)
         if c <= 0 or n - c <= 0:
             return float("nan"), float("nan")
-        return logit(c / n), 1.0 / c + 1.0 / (n - c)
+        # the exact log odds: a rate below 0.1% is a level like any other
+        return float(np.log(c) - np.log(n - c)), 1.0 / c + 1.0 / (n - c)
 
     a_est, a_var = cell(*obs[reference])
     contrasts = {}
