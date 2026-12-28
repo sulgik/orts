@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.5.1 (2026-12)
+
+Fixes only; the code is otherwise 2.5.0's.
 
 - **Fix: `LogisticBandit.update` could store a point far from the posterior
   mode.** The batch fit clipped rates to `[0.001, 0.999]` in the objective and
@@ -19,6 +21,12 @@
   agree with the new ones to the old optimizer's tolerance, so allocations
   drawn from a seed can differ in late digits. `ContextualLogisticBandit` has
   its own fit and is not affected.
+- **Fix: `diagnostics.batch_contrasts` clipped rates to `[0.001, 0.999]`.** A
+  cell with a rate below 0.1% or above 99.9% got the log odds of the clip, so
+  its level was wrong and a contrast between two such cells came out as
+  zero. The log odds is now `log(events) - log(non_events)` exactly. Rates
+  inside the clip are unchanged. `orts.logit` keeps its `eps` argument.
+
 
 ## 2.5.0 (2026-10)
 
