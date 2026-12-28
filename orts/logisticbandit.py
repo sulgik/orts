@@ -393,7 +393,8 @@ class LogisticBandit:
             Under ``contrast_prior="flat"`` (or ``decay=1``), when an arm with
             no carried evidence shows only events or only non-events.  That
             fit has no finite mode (paper, Supplement A); the default
-            symmetric prior fits it instead.
+            symmetric prior fits it instead.  Also when the batch fit does not
+            reach a mode for any other reason; the state is then left as it was.
 
         Notes
         -----
@@ -456,6 +457,7 @@ class LogisticBandit:
         # ---- canonical order after this batch: known non-reference arms in
         # first-seen order, then the new arms, then the reference last
         comp = touched[0] if touched else None
+        before = (comp.mu, comp.sigma_inv, comp.action_list) if comp is not None else None
 
         known = list(comp.action_list) if comp is not None else []
         new = [a for a in obs_valid if a not in known]
@@ -529,8 +531,14 @@ class LogisticBandit:
 
         obs_list = [obs_valid[a] for a in new_fit + observed_known + [fit_ref]]
         indexes = [n_new, n_new + len(unobserved), K]
-        mu, sigma_inv = estimate(prior_full, obs_list, indexes, discount=decay,
-                                 prior_covers_all=True)
+        try:
+            mu, sigma_inv = estimate(prior_full, obs_list, indexes, discount=decay,
+                                     prior_covers_all=True)
+        except RuntimeError:
+            # a fit that reached no mode is not stored: the state stays as it was
+            if comp is not None:
+                comp.mu, comp.sigma_inv, comp.action_list = before
+            raise
 
         # ---- back to the canonical order
         if fit_list != canonical:
