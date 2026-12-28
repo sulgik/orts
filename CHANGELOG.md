@@ -27,7 +27,6 @@ Fixes only; the code is otherwise 2.5.0's.
   zero. The log odds is now `log(events) - log(non_events)` exactly. Rates
   inside the clip are unchanged. `orts.logit` keeps its `eps` argument.
 
-
 ## 2.5.0 (2026-10)
 
 - `allocate_from_rows`, `allocate_cells_from_rows`, `batches_from_rows` and
