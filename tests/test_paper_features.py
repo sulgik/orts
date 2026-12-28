@@ -163,6 +163,20 @@ def test_diagnostics_recover_a_constant_contrast_section_4_1():
     assert diagnostics.lag1_autocorrelation(betas) < 0.3
 
 
+def test_diagnostics_do_not_clip_rare_events_section_4_2():
+    """A rate below 0.1% (or above 99.9%) keeps its own log odds: the level
+    and the contrast are the empirical ones, with nothing clipped."""
+    obs = {"ctl": [200000, 60], "trt": [200000, 90]}             # 0.030% and 0.045%
+    (alpha, alpha_var), contrasts = diagnostics.batch_contrasts(obs, "ctl")
+    assert alpha == pytest.approx(np.log(60 / 199940), abs=1e-12)
+    assert alpha_var == pytest.approx(1 / 60 + 1 / 199940)
+    assert contrasts["trt"][0] == pytest.approx(np.log(90 / 199910) - np.log(60 / 199940), abs=1e-12)
+    high = {a: [n, n - c] for a, (n, c) in obs.items()}          # the mirror image, rates near 1
+    (alpha_high, _), contrasts_high = diagnostics.batch_contrasts(high, "ctl")
+    assert alpha_high == pytest.approx(-alpha, abs=1e-12)
+    assert contrasts_high["trt"][0] == pytest.approx(-contrasts["trt"][0], abs=1e-12)
+
+
 def test_implied_decay_is_zero_without_drift_supplement_h():
     b = LogisticBandit()
     b.update({"A": [50000, 1500], "B": [50000, 1650]})
