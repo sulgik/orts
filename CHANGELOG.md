@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- `ContextualLogisticBandit` takes cells that are crosses of attributes
+  (dicts, or tuples with `attributes=[...]`) and gives each attribute its own
+  variance component, `attribute_sd`, before the cell residual
+  (`interaction_sd`). The prior covariance is a sum of Kronecker terms, and
+  every `"auto"` component is estimated by coordinate search over the
+  marginal likelihood. Without attributes the results are unchanged.
+- `allocate_cells_from_rows` and `batches_from_rows` take `cell` as a list of
+  columns; each cell is then the tuple of their values.
+
+## 2.5.1 (2026-12)
+
+Fixes only, released from `release/2.5.1` on top of 2.5.0; the entries under
+Unreleased above are not in it.
+
 - **Fix: `LogisticBandit.update` could store a point far from the posterior
   mode.** The batch fit clipped rates to `[0.001, 0.999]` in the objective and
   log odds to ±9 in the gradient, so the two disagreed and were flat outside
@@ -24,14 +38,6 @@
   its level was wrong and a contrast between two such cells came out as
   zero. The log odds is now `log(events) - log(non_events)` exactly. Rates
   inside the clip are unchanged. `orts.logit` keeps its `eps` argument.
-- `ContextualLogisticBandit` takes cells that are crosses of attributes
-  (dicts, or tuples with `attributes=[...]`) and gives each attribute its own
-  variance component, `attribute_sd`, before the cell residual
-  (`interaction_sd`). The prior covariance is a sum of Kronecker terms, and
-  every `"auto"` component is estimated by coordinate search over the
-  marginal likelihood. Without attributes the results are unchanged.
-- `allocate_cells_from_rows` and `batches_from_rows` take `cell` as a list of
-  columns; each cell is then the tuple of their values.
 
 ## 2.5.0 (2026-10)
 
