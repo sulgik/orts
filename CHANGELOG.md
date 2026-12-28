@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- **Fix: `LogisticBandit.update` could store a point far from the posterior
+  mode.** The batch fit clipped rates to `[0.001, 0.999]` in the objective and
+  log odds to ±9 in the gradient, so the two disagreed and were flat outside
+  the clip, and the optimizer's result was stored without checking that it
+  had converged. A batch whose fitted rates came near the clip could then
+  leave a wrong state: rates of a few percent followed by rates above one
+  half, or a reference arm with events only once contrasts were carried.
+  Example: arms `[163,3] [251,8] [82,4] [372,10]` then
+  `[296,246] [34,14] [37,27] [184,125]` gave contrasts
+  `[1.31, 2.48, 7.92]` where the mode is `[-1.28, -0.43, -0.77]`, and later
+  batches did not move it. The fit is now a damped Newton iteration on the
+  unclipped objective (`np.logaddexp`), the precision is the binomial
+  information at the unclipped rates, and a fit that reaches no mode raises
+  `RuntimeError` and leaves the state as it was. Fits that were right before
+  agree with the new ones to the old optimizer's tolerance, so allocations
+  drawn from a seed can differ in late digits. `ContextualLogisticBandit` has
+  its own fit and is not affected.
 - `ContextualLogisticBandit` takes cells that are crosses of attributes
   (dicts, or tuples with `attributes=[...]`) and gives each attribute its own
   variance component, `attribute_sd`, before the cell residual
