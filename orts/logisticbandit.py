@@ -313,7 +313,11 @@ class LogisticBandit:
         n_old = old_mean.size
         n_old_contrasts = n_old - 1
 
-        if not _is_pos_def(old_precision[:-1, :-1] if odds_ratios_only else old_precision):
+        # with no carried contrast there is nothing in the OR-TS block that
+        # could be singular, and the construction is the symmetric prior itself
+        proper = ((n_old_contrasts == 0 or _is_pos_def(old_precision[:-1, :-1]))
+                  if odds_ratios_only else _is_pos_def(old_precision))
+        if not proper:
             # The construction below needs a proper carried covariance.  The
             # specified updates always produce one, but a caller may hand a
             # singular state to the constructor, and then the latent centre the
@@ -495,9 +499,10 @@ class LogisticBandit:
         n_new = len(fit_list) - len(carried)
 
         prior = comp.get_par(carried) if carried else (None, None)
-        if prior[0] is not None and odds_ratios_only and len(prior[0]) > 1:
+        if prior[0] is not None and odds_ratios_only:
             # marginalize the level: keep the contrasts' covariance block and
-            # give the new intercept zero precision (a flat prior)
+            # give the new intercept zero precision (a flat prior).  A state
+            # of one arm is a level alone, so all of it goes flat.
             sigma_inv_new = np.zeros((len(prior[0]), len(prior[0])))
             sigma_inv_new[:-1, :-1] = _marginalize_last(prior[1])
             prior = (prior[0], sigma_inv_new)

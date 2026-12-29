@@ -75,6 +75,45 @@ def test_single_arm_batch_leaves_contrasts_unchanged_section_5_3():
     assert abs(contrast_before - contrast_after) < 1e-6
 
 
+@pytest.mark.parametrize("first", [
+    {"A": [200, 80]},
+    {"A": [20000, 8000]},
+    {"B": [200, 20]},
+    {"A": [200, 80], "B": [0, 0]},
+])
+def test_single_arm_first_batch_does_not_carry_its_level(first):
+    # One arm compares nothing, so under OR-TS a first batch of one arm must
+    # leave the next fit where a fresh state would put it.  Its level used to
+    # stay in the prior of the next batch, because a state of one arm skipped
+    # the step that makes the level flat.
+    batch = {"A": [500, 50], "B": [500, 60], "C": [500, 90]}
+    order = ["B", "C", "A"]
+    fresh = LogisticBandit()
+    fresh.update(batch)
+    b = LogisticBandit()
+    assert b.update(first) is True
+    b.update(batch)
+
+    mu, S = b.get_par(order)
+    mu_fresh, S_fresh = fresh.get_par(order)
+    np.testing.assert_allclose(mu, mu_fresh, atol=1e-8)
+    np.testing.assert_allclose(S, S_fresh, rtol=1e-8, atol=1e-8)
+
+
+def test_full_ts_carries_the_level_of_a_single_arm_first_batch():
+    # Full-TS keeps the level across batches, so here the same first batch is
+    # evidence: arm A at 40% makes the 10% it shows next to B and C look low
+    # for A's level, and the contrasts move down to explain it.
+    batch = {"A": [500, 50], "B": [500, 60], "C": [500, 90]}
+    fresh, b = LogisticBandit(), LogisticBandit()
+    fresh.update(batch, odds_ratios_only=False)
+    b.update({"A": [200, 80]}, odds_ratios_only=False)
+    b.update(batch, odds_ratios_only=False)
+
+    assert b.level > fresh.level + 0.5
+    assert b.contrasts()["B"][0] < fresh.contrasts()["B"][0] - 0.5
+
+
 def test_decay_weakens_the_carried_precision_section_2_3():
     obs = {"A": [20000, 600], "B": [20000, 660]}
     plain, decayed = LogisticBandit(), LogisticBandit()
