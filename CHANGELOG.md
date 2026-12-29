@@ -10,6 +10,19 @@
   marginal likelihood. Without attributes the results are unchanged.
 - `allocate_cells_from_rows` and `batches_from_rows` take `cell` as a list of
   columns; each cell is then the tuple of their values.
+- **Fix: under OR-TS, a first batch of one arm left its level in the prior of
+  the next batch.** `LogisticBandit.update` makes the carried level flat
+  before each fit, but skipped that step when the state held a single arm, so
+  the level of that arm entered the next fit with its full precision, as it
+  does under Full-TS. Example: `{"A": [200, 80]}` then
+  `{"A": [500, 50], "B": [500, 60], "C": [500, 90]}` gave contrasts
+  `B -0.58, C -0.11` against A and `P(C best) = 0.23`, where a fresh state
+  gives `B 0.20, C 0.68` and `0.995`. The level now goes flat in that case
+  too, and the arms that join a one-arm state get the symmetric prior
+  itself rather than the fallback for a singular state, so the fit equals
+  that of a fresh state. `odds_ratios_only=False` is unchanged: it still
+  carries the level. A single-arm batch on a state that already holds
+  contrasts was and is harmless.
 
 ## 2.5.1 (2026-12)
 
